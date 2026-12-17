@@ -7,6 +7,7 @@ MODULES = [
     "dealproof",
     "dealproof.schemas",
     "dealproof.adapters",
+    "dealproof.storage",
     "dealproof.preprocessing",
     "dealproof.extraction",
     "dealproof.retrieval",
