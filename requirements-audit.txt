@@ -1,0 +1,2 @@
+# Installed and used for the dataset feasibility audit on 2026-12-16.
+duckdb==2.0.1

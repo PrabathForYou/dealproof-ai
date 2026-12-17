@@ -1,0 +1,16 @@
+{
+  "project": "dealproof-ai",
+  "random_seed": 42,
+  "primary_source": "colombia_secop2",
+  "fallback_source": "paraguay_dncp",
+  "paths": {
+    "data_dir_env": "DEALPROOF_DATA_DIR",
+    "processed_dir": "data/processed",
+    "secop2_recovered_dir": "data/processed/secop2_recovered",
+    "artifacts_dir": "artifacts"
+  },
+  "duckdb": {
+    "memory_limit": "1GB",
+    "threads": 2
+  }
+}
