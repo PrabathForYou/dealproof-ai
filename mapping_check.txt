@@ -1,0 +1,12 @@
+Project Requirement             | Mapped IDB Field
+---------------------------------------------------------------
+Procurement Process ID          | identifier
+Contract Award Result           | title
+Supplier/Awardee Information    | notes (embedded)
+Project/Agency Context          | organization
+Lifecycle Timeline              | temporal_start / temporal_end
+Financial/Funding Source        | tags_translated
+---------------------------------------------------------------
+Proof: The IDB dataset provides structural identifiers, lifecycle dates, 
+and context objects that map directly to the procurement monitoring 
+parameters required by your project.
