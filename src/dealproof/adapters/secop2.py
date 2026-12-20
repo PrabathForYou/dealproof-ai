@@ -130,15 +130,26 @@ def map_execution_row(
     )
 
 
+def _first_present(row: Mapping[str, object], *keys: str) -> object:
+    for key in keys:
+        if key in row and row[key] is not None:
+            return row[key]
+    return None
+
+
 def map_modification_row(row: Mapping[str, object], row_locator: str) -> Amendment:
-    """Map a SECOP II modifications.csv row to Amendment (scope unverified by default)."""
-    agreement_id = normalize_id(row.get("ID Contrato"))
+    """Map a SECOP II modifications.csv or SODA u8cx-r425 row to Amendment."""
+    agreement_id = normalize_id(_first_present(row, "ID Contrato", "id_contrato"))
     if agreement_id is None:
         raise ValueError(f"Missing ID Contrato at {row_locator}")
 
-    mod_id = normalize_id(row.get("Identificador modificacion"))
-    version = normalize_id(row.get("Numero version"))
-    approval_status = clean_spanish_text(row.get("Estado modificacion"))
+    mod_id = normalize_id(
+        _first_present(row, "Identificador modificacion", "identificador_modificacion")
+    )
+    version = normalize_id(_first_present(row, "Numero version", "numero_version"))
+    approval_status = clean_spanish_text(
+        _first_present(row, "Estado modificacion", "estado_modificacion")
+    )
     is_cancelled = is_cancelled_status(approval_status)
     is_approved = (
         not is_cancelled
@@ -146,11 +157,13 @@ def map_modification_row(row: Mapping[str, object], row_locator: str) -> Amendme
         and approval_status.casefold() == "publicado"
     )
 
-    ext_dec = parse_decimal(row.get("Dias extendidos"))
+    ext_dec = parse_decimal(_first_present(row, "Dias extendidos", "dias_extendidos"))
     extended_days = int(ext_dec) if ext_dec is not None else None
 
-    description = clean_spanish_text(row.get("Descripcion")) or clean_spanish_text(
-        row.get("Proposito modificacion")
+    description = clean_spanish_text(
+        _first_present(row, "Descripcion", "descripcion")
+    ) or clean_spanish_text(
+        _first_present(row, "Proposito modificacion", "proposito_modificacion")
     )
     fingerprint = compute_content_fingerprint(
         {
@@ -167,12 +180,22 @@ def map_modification_row(row: Mapping[str, object], row_locator: str) -> Amendme
         agreement_id=agreement_id,
         applicable_obligation_ids=[],  # Must be verified at obligation level
         description=description,
-        amendment_type=clean_spanish_text(row.get("Proposito modificacion")),
-        new_deadline=parse_date_or_datetime(row.get("Fecha fin entrega")),
+        amendment_type=clean_spanish_text(
+            _first_present(row, "Proposito modificacion", "proposito_modificacion")
+        ),
+        new_deadline=parse_date_or_datetime(
+            _first_present(row, "Fecha fin entrega", "fecha_fin_contrato")
+        ),
         extended_days=extended_days,
-        effective_at=parse_date_or_datetime(row.get("Fecha inicio entrega")),
-        available_at=parse_date_or_datetime(row.get("Fecha de aprobacion")),
-        approved_at=parse_date_or_datetime(row.get("Fecha de aprobacion")),
+        effective_at=parse_date_or_datetime(
+            _first_present(row, "Fecha inicio entrega", "fecha_inicio_contrato")
+        ),
+        available_at=parse_date_or_datetime(
+            _first_present(row, "Fecha de aprobacion", "fecha_de_aprobacion")
+        ),
+        approved_at=parse_date_or_datetime(
+            _first_present(row, "Fecha de aprobacion", "fecha_de_aprobacion")
+        ),
         approval_status=approval_status,
         is_approved=is_approved,
         is_cancelled=is_cancelled,

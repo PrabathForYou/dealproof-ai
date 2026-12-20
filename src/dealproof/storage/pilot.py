@@ -25,6 +25,7 @@ def build_secop2_pilot(
     execution_csv: pathlib.Path,
     out_dir: pathlib.Path,
     modifications_csv: pathlib.Path | None = None,
+    modifications_parquet: pathlib.Path | None = None,
     limit: int = 150,
 ) -> dict[str, object]:
     """Build a bounded, redacted pilot dataset (Parquet + manifest) from SECOP II sources."""
@@ -80,7 +81,12 @@ def build_secop2_pilot(
             SELECT e.*
             FROM read_csv(?, header=true, all_varchar=true) e
             INNER JOIN _pilot_ids p ON trim(e."Identificador del Contrato") = p.id_contrato
-            ORDER BY trim(e."Identificador del Contrato"), e."Fecha Creacion"
+            ORDER BY trim(e."Identificador del Contrato"),
+                     coalesce(
+                         try_strptime(trim(e."Fecha Creacion"), '%m/%d/%Y %I:%M:%S %p'),
+                         try_cast(e."Fecha Creacion" AS TIMESTAMP)
+                     ) NULLS LAST,
+                     e."Fecha Creacion"
             """,
             [str(execution_csv)],
         )
@@ -94,7 +100,25 @@ def build_secop2_pilot(
                 )
             )
 
-        if modifications_csv is not None and modifications_csv.exists():
+        if modifications_parquet is not None and modifications_parquet.exists():
+            mod_rows = fetch_dicts(
+                con,
+                """
+                SELECT m.*
+                FROM read_parquet(?) m
+                INNER JOIN _pilot_ids p ON trim(m.id_contrato) = p.id_contrato
+                ORDER BY trim(m.id_contrato), m.numero_version
+                """,
+                [str(modifications_parquet)],
+            )
+            for idx, row in enumerate(mod_rows, start=1):
+                amendments.append(
+                    map_modification_row(
+                        row,
+                        f"modifications_parquet:{row.get('id_contrato')}:seq:{idx}",
+                    )
+                )
+        elif modifications_csv is not None and modifications_csv.exists():
             mod_rows = fetch_dicts(
                 con,
                 """

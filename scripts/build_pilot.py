@@ -27,6 +27,7 @@ def main() -> None:
 
     data_dir = pathlib.Path(os.environ.get("DEALPROOF_DATA_DIR", str(DEFAULT_DATA_DIR)))
     contracts_parquet = REPO_ROOT / "data" / "processed" / "secop2_recovered" / "recovered_contracts.parquet"
+    modifications_parquet = REPO_ROOT / "data" / "processed" / "secop2_recovered" / "recovered_modifications.parquet"
     execution_csv = data_dir / "execution.csv"
     modifications_csv = data_dir / "modifications.csv"
 
@@ -35,6 +36,7 @@ def main() -> None:
         execution_csv=execution_csv,
         out_dir=args.out_dir,
         modifications_csv=modifications_csv if modifications_csv.exists() else None,
+        modifications_parquet=modifications_parquet if modifications_parquet.exists() else None,
         limit=args.limit,
     )
     print(json.dumps(manifest, indent=2, ensure_ascii=False))
