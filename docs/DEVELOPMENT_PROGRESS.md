@@ -141,3 +141,15 @@ Commands: `python3 scripts/dncp_pilot_audit.py` verifies source bytes and builds
 The [extended feasibility report](PARAGUAY_DNCP_EXTENDED_FEASIBILITY_REPORT.md) covers 20 additional agreements and revisits the original 11. Across the 31, one agreement has verified quantities and a contractual deadline, eight have verified quantities with incomplete deadlines, and 22 have insufficient evidence. Agreement 461580 has four matching lines and a dated acceptance act. Physical arrival remains uncertain. The recovery search found no new original purchase orders or supplier acknowledgments for the earlier 11. No actual delay notice was verified.
 
 Decision: conditional pass for targeted collection. Screen fixed-date and signing-triggered agreements and fully review ten before estimating the cost of reaching 100. Five-class training remains deferred.
+
+## SECOP II pilot rebuild, 18 December 2026
+
+The separate rebuilt pilot contains 150 agreements and 291 amendments. All amendment IDs, agreement joins, and cancellation flags matched the recovered source. The rebuild preserves the month-first AM/PM receipt timestamps. Three public procurement links returned HTTP 403 and the official OCDS API timed out. No independently verified item obligation was added. [Rebuild and source check](SECOP2_PILOT_REBUILD_REPORT.md)
+
+## Recovered SECOP II cohort field coverage, 18 December 2026
+
+The full 1,072-agreement screen yielded 2,102,914 receipt rows. All agreements had an item reference and parseable expected, actual and creation timestamps on screened rows. Of these, 1,043 had a screened row with all audited receipt fields including a positive planned quantity. Recovered amendments covered 938 agreements, including published rows in 862. The structured files still do not independently verify original item obligations, distinct acceptance events or item-specific amendment scope. [Cohort feasibility audit](SECOP2_RECOVERED_COHORT_FEASIBILITY.md)
+
+## SECOP II shelving acceptance follow-up
+
+The user-supplied payment bundle contains a SENA certificate for CO1.PCCNTR.1055627. It confirms acceptance of 104 shelves on a certificate dated 24 September 2019. The contractual annex confirms 104 and the CSV reports 104 received. SECOP's recorded actual date is 3 October. Quantity alignment is independently verified for this case and the contractual deadline is unresolved. [Spot check and page references](SECOP2_DOCUMENT_VALIDATION_SPOT_CHECK.md#follow-up-with-the-buyers-payment-bundle)
