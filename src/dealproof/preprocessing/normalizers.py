@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
@@ -33,6 +34,8 @@ _PLACEHOLDER_TOKENS = frozenset(
         "ninguno",
         "ninguna",
         "no aplica",
+        "no definido",
+        "no definida",
         "sin descripcion",
         "sin descripción",
         "sin informacion",
@@ -70,6 +73,15 @@ def is_placeholder_text(value: object) -> bool:
 
 def normalize_unit(value: object) -> str | None:
     """Trim unit label/code without inventing unverified unit conversions."""
+    return clean_spanish_text(value)
+
+
+def extract_url(value: object) -> str | None:
+    """Extract a URL string from either a plain string or a SODA API ``{'url': ...}`` dict."""
+    if value is None:
+        return None
+    if isinstance(value, Mapping):
+        return clean_spanish_text(value.get("url"))
     return clean_spanish_text(value)
 
 
