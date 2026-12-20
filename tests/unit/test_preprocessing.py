@@ -45,6 +45,8 @@ def test_parse_date_or_datetime_handles_iso_slash_and_invalid() -> None:
         2025, 6, 30, 14, 20, 0, tzinfo=timezone.utc
     )
     assert parse_date_or_datetime("30/06/2025") == date(2025, 6, 30)
+    assert parse_date_or_datetime("07/26/2019 05:00:00 PM") == datetime(2019, 7, 26, 17)
+    assert parse_date_or_datetime("01/02/2021 12:00:00 AM") == datetime(2021, 1, 2)
     assert parse_date_or_datetime("invalid-date") is None
     assert parse_date_or_datetime(None) is None
 

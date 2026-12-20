@@ -98,7 +98,7 @@ def parse_decimal(value: object) -> Decimal | None:
 
 
 def parse_date_or_datetime(value: object) -> date | datetime | None:
-    """Parse ISO or DD/MM/YYYY dates/datetimes; return None if missing or invalid."""
+    """Parse ISO, day-first dates, or SECOP II month-first AM/PM timestamps."""
     if value is None:
         return None
     if isinstance(value, datetime):
@@ -118,10 +118,10 @@ def parse_date_or_datetime(value: object) -> date | datetime | None:
     except ValueError:
         pass
 
-    for fmt in ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y", "%Y/%m/%d"):
+    for fmt in ("%m/%d/%Y %I:%M:%S %p", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y", "%Y/%m/%d"):
         try:
             parsed = datetime.strptime(text, fmt)
-            return parsed if "%H" in fmt else parsed.date()
+            return parsed if "%S" in fmt else parsed.date()
         except ValueError:
             continue
     return None
