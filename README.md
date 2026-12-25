@@ -32,5 +32,5 @@ Aligning measurable goods delivery obligations in public procurement agreements 
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-audit.txt
-export DEALPROOF_DATA_DIR='/media/prabath/E67819907819609B/uni/5th year/FYP/datasets'
+export DEALPROOF_DATA_DIR='/home/ubuntu/data/secop_validation' # Change to your data directory
 ```
