@@ -1,0 +1,44 @@
+# Version control and CI
+.git/
+.github/
+.gitignore
+
+# Virtual environments and Python caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Raw/processed datasets, derived artifacts, and local secrets (never bake into images)
+data/
+artifacts/
+.env
+.env.*
+.aws/
+.codex/
+*.duckdb
+*.duckdb.wal
+*.log
+*.tmp
+
+# Tests, documentation, and local scratch files
+tests/
+backend/
+docs/
+mapping_check.txt
+mapping_test.py
+mapping_test_v2.py
+START_HERE.md
+AGENTS.md
+
+# Editor and OS metadata
+.DS_Store
+.vscode/
+.idea/

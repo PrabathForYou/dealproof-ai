@@ -10,12 +10,12 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "duckdb>=2.0.1",
+    "pydantic>=2.0",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
-    "pydantic>=2.0",
 ]
 
 [tool.setuptools.packages.find]

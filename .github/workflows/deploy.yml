@@ -13,36 +13,70 @@ concurrency:
   group: deploy-vps
   cancel-in-progress: false
 
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
 jobs:
-  deploy:
-    name: Deploy DealProof AI to VPS
+  build-and-push:
+    name: Build and push Docker image to GHCR
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
-          python-version: "3.12"
-          cache: "pip"
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then
-            pip install -r requirements.txt
-          elif [ -f pyproject.toml ]; then
-            pip install .
-          fi
+      - name: Extract Docker metadata (tags and labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+            type=ref,event=branch
 
-      - name: Deploy files to VPS via rsync over SSH
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy DealProof AI to VPS
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+
+    steps:
+      - name: Pull latest image and restart containers on VPS over SSH
         env:
           SSH_KEY: ${{ secrets.SSH_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
-          DEPLOY_PATH: /var/www/dealproof-ai
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/dealproof-ai' }}
+          GHCR_USER: ${{ secrets.GHCR_USER || github.actor }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN || github.token }}
         run: |
           set -euo pipefail
 
@@ -51,6 +85,8 @@ jobs:
             exit 1
           fi
 
+          SSH_PORT="${SSH_PORT:-22}"
+
           mkdir -p "$HOME/.ssh"
           chmod 700 "$HOME/.ssh"
           trap 'rm -f "$HOME/.ssh/deploy_key"' EXIT
@@ -58,27 +94,45 @@ jobs:
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$HOME/.ssh/deploy_key"
           chmod 600 "$HOME/.ssh/deploy_key"
 
-          ssh-keyscan -H "$SSH_HOST" >> "$HOME/.ssh/known_hosts"
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> "$HOME/.ssh/known_hosts"
           chmod 644 "$HOME/.ssh/known_hosts"
 
-          ssh -i "$HOME/.ssh/deploy_key" \
+          REMOTE_SCRIPT_B64=$(base64 -w0 <<'EOF'
+          set -euo pipefail
+          DEPLOY_DIR="$1"
+          REGISTRY="$2"
+          GHCR_USER="$3"
+
+          if [ ! -d "$DEPLOY_DIR" ]; then
+            echo "Error: Deployment directory does not exist on VPS: $DEPLOY_DIR" >&2
+            exit 1
+          fi
+
+          cd "$DEPLOY_DIR"
+
+          if [ ! -f docker-compose.yml ] && [ ! -f docker-compose.yaml ] && [ ! -f compose.yml ] && [ ! -f compose.yaml ]; then
+            echo "Error: No docker-compose.yml (or compose.yaml) found in $DEPLOY_DIR" >&2
+            exit 1
+          fi
+
+          TMP_DOCKER_CONFIG=$(mktemp -d)
+          trap 'rm -rf "$TMP_DOCKER_CONFIG"' EXIT
+          if [ -f "$HOME/.docker/config.json" ]; then
+            cp "$HOME/.docker/config.json" "$TMP_DOCKER_CONFIG/config.json"
+          fi
+          export DOCKER_CONFIG="$TMP_DOCKER_CONFIG"
+
+          docker login "$REGISTRY" -u "$GHCR_USER" --password-stdin
+          docker compose pull < /dev/null && docker compose up -d < /dev/null
+          EOF
+          )
+
+          esc() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
+          REMOTE_CMD="bash -c \"\$(printf '%s' '${REMOTE_SCRIPT_B64}' | base64 -d)\" -- $(esc "$DEPLOY_PATH") $(esc "$REGISTRY") $(esc "$GHCR_USER")"
+
+          printf '%s\n' "$GHCR_TOKEN" | ssh -i "$HOME/.ssh/deploy_key" \
+            -p "$SSH_PORT" \
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
             "${SSH_USER}@${SSH_HOST}" \
-            "mkdir -p '${DEPLOY_PATH}'"
-
-          rsync -avz --delete \
-            --exclude='.git/' \
-            --exclude='.github/' \
-            --exclude='.venv/' \
-            --exclude='__pycache__/' \
-            --exclude='*.py[cod]' \
-            --exclude='*.egg-info/' \
-            --exclude='build/' \
-            --exclude='dist/' \
-            --exclude='.pytest_cache/' \
-            --exclude='.env' \
-            --exclude='data/' \
-            --exclude='artifacts/' \
-            -e "ssh -i $HOME/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes" \
-            ./ "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/"
+            "$REMOTE_CMD"
